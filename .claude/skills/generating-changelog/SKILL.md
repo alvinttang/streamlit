@@ -20,7 +20,11 @@ If only one tag is given, treat it as the new release tag and fetch the previous
   ```bash
   gh api repos/streamlit/streamlit/releases/latest --jq '.tag_name'
   ```
-- Validate both tags exist: `git tag -l <tag>` must produce output for each.
+- Validate both tags exist using exact references (no pattern matching):
+  ```bash
+  git rev-parse -q --verify "refs/tags/<tag>" > /dev/null
+  ```
+  This command must succeed (exit code 0) for each tag.
 - Get the release date from the newer tag:
   ```bash
   git log -1 --format=%ai <new-tag>
@@ -31,7 +35,7 @@ If only one tag is given, treat it as the new release tag and fetch the previous
 Run the fetch script to extract PR numbers from `git log` and batch-fetch metadata via GitHub GraphQL:
 
 ```bash
-uv run python3 scripts/changelog_fetch_prs.py <prev-tag> <new-tag>
+uv run python scripts/changelog_fetch_prs.py <prev-tag> <new-tag>
 ```
 
 This produces `work-tmp/pr-data.json` — a JSON array of `{number, title, labels, author}` objects sorted by PR number.
@@ -41,7 +45,7 @@ This produces `work-tmp/pr-data.json` — a JSON array of `{number, title, label
 Run the categorization script to exclude noise and categorize PRs by labels:
 
 ```bash
-uv run python3 scripts/changelog_categorize_prs.py
+uv run python scripts/changelog_categorize_prs.py
 ```
 
 This reads `work-tmp/pr-data.json`, applies the following rules, and writes `work-tmp/pr-categorized.json`:
